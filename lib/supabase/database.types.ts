@@ -20,24 +20,30 @@ export type Database = {
           booking_id: string
           cancelled_at: string | null
           cancelled_by: string | null
+          guest_name: string | null
+          guest_token: string | null
           meeting_name: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           attendee_count: number
           booking_id: string
           cancelled_at?: string | null
           cancelled_by?: string | null
+          guest_name?: string | null
+          guest_token?: string | null
           meeting_name: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           attendee_count?: number
           booking_id?: string
           cancelled_at?: string | null
           cancelled_by?: string | null
+          guest_name?: string | null
+          guest_token?: string | null
           meeting_name?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -169,6 +175,7 @@ export type Database = {
     }
     Functions: {
       cancel_booking: { Args: { p_booking_id: string }; Returns: string }
+      cancel_guest_booking: { Args: { p_booking_id: string; p_guest_token: string }; Returns: string }
       create_booking: {
         Args: {
           p_attendee_count: number
@@ -178,6 +185,30 @@ export type Database = {
           p_starts_at: string
         }
         Returns: string
+      }
+      create_guest_booking: {
+        Args: {
+          p_attendee_count: number
+          p_ends_at: string
+          p_guest_name: string
+          p_guest_token: string
+          p_meeting_name: string
+          p_room_id: string
+          p_starts_at: string
+        }
+        Returns: string
+      }
+      get_guest_booking: {
+        Args: { p_booking_id: string; p_guest_token: string }
+        Returns: {
+          attendee_count: number
+          booking_id: string
+          ends_at: string
+          guest_name: string
+          meeting_name: string
+          room_name_snapshot: string
+          starts_at: string
+        }[]
       }
     }
     Enums: {

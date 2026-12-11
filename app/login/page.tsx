@@ -36,12 +36,12 @@ export default async function LoginPage() {
       </section>
       <section className="flex items-center justify-center bg-white px-6 py-14 sm:px-12">
         <div className="w-full max-w-md">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-forest">Welcome back</p>
-          <h1 className="font-heading text-4xl tracking-[-0.035em] sm:text-5xl">Your space is waiting.</h1>
-          <p className="mb-9 mt-4 max-w-sm text-sm leading-6 text-muted-foreground">Sign in with your university demo account to see rooms and today’s schedule.</p>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-forest">Administrator access</p>
+          <h1 className="font-heading text-4xl tracking-[-0.035em] sm:text-5xl">Manage your spaces.</h1>
+          <p className="mb-9 mt-4 max-w-sm text-sm leading-6 text-muted-foreground">Anyone can view rooms and book without an account. Sign in here only to manage the room directory and bookings.</p>
           <LoginForm />
           <div className="mt-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-forest" /> Secure email and password sign in
+            <span className="size-1.5 rounded-full bg-forest" /> Administrator sign in
           </div>
         </div>
       </section>

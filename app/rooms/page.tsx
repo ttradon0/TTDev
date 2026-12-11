@@ -1,27 +1,39 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { ArrowRight, CalendarClock, Clock3, DoorOpen, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { CancelBookingButton } from "@/components/cancel-booking-button";
 import { RoomStatus } from "@/components/room-status";
 import { Button } from "@/components/ui/button";
-import { requireRole } from "@/lib/auth";
-import { getCurrentBooking, listRooms } from "@/lib/queries";
+import { getCurrentUser } from "@/lib/auth";
+import { getCurrentBooking, getGuestBooking, listRooms } from "@/lib/queries";
+import { createClient } from "@/lib/supabase/server";
 import { bangkokDateLabel, currentTimestamp, formatDuration, formatRange } from "@/lib/time";
+import { uuidSchema } from "@/lib/validation";
 
 export default async function RoomsPage() {
-  const user = await requireRole("student");
+  const user = await getCurrentUser();
+  if (user?.profile.role === "admin") redirect("/admin");
+  const supabase = user?.supabase ?? await createClient();
+  const cookieStore = await cookies();
+  const bookingId = uuidSchema.safeParse(cookieStore.get("guest_booking_id")?.value);
+  const token = uuidSchema.safeParse(cookieStore.get("guest_booking_token")?.value);
+  const guestBooking = !user && bookingId.success && token.success
+    ? await getGuestBooking(supabase, bookingId.data, token.data)
+    : null;
   const [rooms, current] = await Promise.all([
-    listRooms(user.supabase),
-    getCurrentBooking(user.supabase, user.profile.id),
+    listRooms(supabase),
+    user ? getCurrentBooking(supabase, user.profile.id) : Promise.resolve(null),
   ]);
-  const booking = current?.booking;
-  const detail = current?.details;
+  const booking = current?.booking ?? guestBooking?.booking;
+  const detail = current?.details ?? guestBooking?.details;
   const canCancel = booking
     ? new Date(booking.starts_at).getTime() - currentTimestamp() >= 30 * 60_000
     : false;
 
   return (
-    <AppShell profile={user.profile}>
+    <AppShell profile={user?.profile}>
       <section className="relative overflow-hidden rounded-[2rem] border border-rose-soft bg-cream px-7 py-10 text-ink sm:px-12 sm:py-14">
         <div className="absolute -right-20 -top-24 size-80 rounded-full border border-forest/10" />
         <div className="absolute right-16 top-10 hidden h-64 w-px rotate-45 bg-forest/10 sm:block" />

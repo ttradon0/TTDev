@@ -8,7 +8,7 @@ export function AppShell({
   children,
   admin = false,
 }: {
-  profile: Profile;
+  profile?: Profile;
   children: React.ReactNode;
   admin?: boolean;
 }) {
@@ -44,15 +44,23 @@ export function AppShell({
             ))}
           </nav>
           <div className="flex items-center gap-3">
-            <div className="hidden text-right lg:block">
-              <p className="text-sm font-medium">{profile.display_name}</p>
-              <p className="text-xs capitalize text-muted-foreground">{profile.role}</p>
-            </div>
-            <form action={signOut}>
-              <button className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3 py-2 text-xs transition hover:border-forest hover:text-forest sm:gap-2 sm:px-4 sm:text-sm">
-                Sign out <LogOut size={14} aria-hidden="true" />
-              </button>
-            </form>
+            {profile ? (
+              <>
+                <div className="hidden text-right lg:block">
+                  <p className="text-sm font-medium">{profile.display_name}</p>
+                  <p className="text-xs capitalize text-muted-foreground">{profile.role}</p>
+                </div>
+                <form action={signOut}>
+                  <button className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3 py-2 text-xs transition hover:border-forest hover:text-forest sm:gap-2 sm:px-4 sm:text-sm">
+                    Sign out <LogOut size={14} aria-hidden="true" />
+                  </button>
+                </form>
+              </>
+            ) : (
+              <Link href="/login" className="whitespace-nowrap rounded-full border border-line px-3 py-2 text-xs transition hover:border-forest hover:text-forest sm:px-4 sm:text-sm">
+                Admin sign in
+              </Link>
+            )}
           </div>
         </div>
         <nav aria-label="Main navigation" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 pb-3 lg:hidden">

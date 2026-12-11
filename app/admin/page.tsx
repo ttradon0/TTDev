@@ -97,7 +97,7 @@ export default async function AdminDashboardPage() {
                 <Link key={booking.id} href={"/admin/bookings/" + booking.id} className="flex flex-col gap-1 py-3 transition hover:text-forest sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{booking.details?.meeting_name ?? "Booking"} · {booking.room_name_snapshot}</p>
-                    <p className="text-xs text-muted-foreground">{booking.student?.display_name ?? "Demo Student"} · {bangkokDateLabel(booking.starts_at)}</p>
+                    <p className="text-xs text-muted-foreground">{booking.student?.display_name ?? booking.details?.guest_name ?? "Guest"} · {bangkokDateLabel(booking.starts_at)}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs text-muted-foreground">{formatRange(booking.starts_at, booking.ends_at)}</span>

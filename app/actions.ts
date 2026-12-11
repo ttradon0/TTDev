@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { randomUUID } from "node:crypto";
 import { fromZonedTime } from "date-fns-tz";
 import { getCurrentUser } from "@/lib/auth";
 import { TIME_ZONE } from "@/lib/time";
@@ -34,6 +36,10 @@ export async function signIn(input: unknown): Promise<ActionResult> {
     await supabase.auth.signOut();
     return { ok: false, message: "This demo account has not been provisioned." };
   }
+  if (profile.role !== "admin") {
+    await supabase.auth.signOut();
+    return { ok: false, message: "Only administrators can sign in here." };
+  }
   redirect(profile.role === "admin" ? "/admin" : "/rooms");
 }
 
@@ -49,7 +55,7 @@ function bookingErrorMessage(message: string) {
   if (/capacity/i.test(message)) return "The number of people is over this room’s capacity.";
   if (/just booked|overlap|23P01/i.test(message)) return "That time was just booked. Choose another slot.";
   if (/next 24 hours/i.test(message)) return "Bookings must start within the next 24 hours.";
-  if (/30 minutes before/i.test(message)) return "Student cancellations close 30 minutes before the meeting.";
+  if (/cancellation closes 30 minutes|30 minutes before/i.test(message)) return "Cancellation closes 30 minutes before the meeting.";
   if (/not found|no longer available/i.test(message)) return "This room or booking is no longer available.";
   if (/Only Students/i.test(message)) return "Only Student accounts can create bookings.";
   if (/Only an Admin/i.test(message)) return "Only Admin accounts can manage rooms.";
@@ -61,33 +67,78 @@ export async function createBooking(input: unknown): Promise<ActionResult> {
   const parsed = bookingSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check the booking details." };
   const user = await getCurrentUser();
-  if (!user) return { ok: false, message: "Your session has expired. Please sign in again." };
-  if (user.profile.role !== "student") return { ok: false, message: "Only Student accounts can create bookings." };
+  if (user?.profile.role === "admin") return { ok: false, message: "Administrators cannot create room bookings." };
 
   const startsAt = fromZonedTime(parsed.data.date + "T" + parsed.data.start_time + ":00", TIME_ZONE);
   const endsAt = new Date(startsAt.getTime() + parsed.data.duration_minutes * 60_000);
-  const { data, error } = await user.supabase.rpc("create_booking", {
-    p_room_id: parsed.data.room_id,
-    p_starts_at: startsAt.toISOString(),
-    p_ends_at: endsAt.toISOString(),
-    p_meeting_name: parsed.data.meeting_name,
-    p_attendee_count: parsed.data.attendee_count,
-  });
+  const supabase = user?.supabase ?? await createClient();
+  let bookingId: string | null = null;
+  if (user) {
+    const { data, error } = await supabase.rpc("create_booking", {
+      p_room_id: parsed.data.room_id,
+      p_starts_at: startsAt.toISOString(),
+      p_ends_at: endsAt.toISOString(),
+      p_meeting_name: parsed.data.meeting_name,
+      p_attendee_count: parsed.data.attendee_count,
+    });
+    if (error) return { ok: false, message: bookingErrorMessage(error.message) };
+    bookingId = data;
+  } else {
+    const cookieStore = await cookies();
+    const currentToken = cookieStore.get("guest_booking_token")?.value;
+    const parsedToken = uuidSchema.safeParse(currentToken);
+    const guestToken = parsedToken.success ? parsedToken.data : randomUUID();
+    const { data, error } = await supabase.rpc("create_guest_booking", {
+      p_room_id: parsed.data.room_id,
+      p_starts_at: startsAt.toISOString(),
+      p_ends_at: endsAt.toISOString(),
+      p_meeting_name: parsed.data.meeting_name,
+      p_attendee_count: parsed.data.attendee_count,
+      p_guest_name: parsed.data.guest_name,
+      p_guest_token: guestToken,
+    });
+    if (error) return { ok: false, message: bookingErrorMessage(error.message) };
+    bookingId = data;
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax" as const,
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    };
+    cookieStore.set("guest_booking_token", guestToken, cookieOptions);
+    if (bookingId) cookieStore.set("guest_booking_id", bookingId, cookieOptions);
+  }
 
-  if (error) return { ok: false, message: bookingErrorMessage(error.message) };
   revalidatePath("/rooms");
   revalidatePath("/admin");
-  return { ok: true, bookingId: data };
+  return { ok: true, bookingId: bookingId ?? undefined };
 }
 
 export async function cancelBooking(bookingIdInput: unknown): Promise<ActionResult> {
   const parsed = uuidSchema.safeParse(bookingIdInput);
   if (!parsed.success) return { ok: false, message: "This booking could not be found." };
   const user = await getCurrentUser();
-  if (!user) return { ok: false, message: "Your session has expired. Please sign in again." };
-
-  const { error } = await user.supabase.rpc("cancel_booking", { p_booking_id: parsed.data });
-  if (error) return { ok: false, message: bookingErrorMessage(error.message) };
+  const cookieStore = await cookies();
+  let errorMessage: string | null;
+  if (user) {
+    const result = await user.supabase.rpc("cancel_booking", { p_booking_id: parsed.data });
+    errorMessage = result.error?.message ?? null;
+  } else {
+    const guestToken = cookieStore.get("guest_booking_token")?.value;
+    const parsedToken = uuidSchema.safeParse(guestToken);
+    if (!parsedToken.success) {
+      return { ok: false, message: "This booking can only be cancelled from the browser that made it." };
+    }
+    const supabase = await createClient();
+    const result = await supabase.rpc("cancel_guest_booking", {
+      p_booking_id: parsed.data,
+      p_guest_token: parsedToken.data,
+    });
+    errorMessage = result.error?.message ?? null;
+    if (!errorMessage) cookieStore.delete("guest_booking_id");
+  }
+  if (errorMessage) return { ok: false, message: bookingErrorMessage(errorMessage) };
 
   revalidatePath("/rooms");
   revalidatePath("/admin");

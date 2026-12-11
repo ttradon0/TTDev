@@ -8,6 +8,7 @@ export const loginSchema = z.object({
 
 export const bookingSchema = z.object({
   room_id: z.string().uuid("Choose a room."),
+  guest_name: z.string().trim().min(2, "Enter your name.").max(100, "Use 100 characters or fewer."),
   meeting_name: z.string().trim().min(2, "Add a meeting name.").max(120, "Use 120 characters or fewer."),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a booking date.").refine((value) => {
     const date = new Date(value + "T00:00:00.000Z");

@@ -18,10 +18,12 @@ export function CancelBookingButton({
   bookingId,
   canCancel,
   admin = false,
+  onCancelled,
 }: {
   bookingId: string;
   canCancel: boolean;
   admin?: boolean;
+  onCancelled?: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -44,6 +46,7 @@ export function CancelBookingButton({
         return;
       }
       setOpen(false);
+      onCancelled?.();
       router.refresh();
     });
   }

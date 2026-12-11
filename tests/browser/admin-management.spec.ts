@@ -5,9 +5,9 @@ const password = process.env.DEMO_ADMIN_PASSWORD;
 test("Admin searches bookings and manages a room", async ({ page }) => {
   test.skip(!password, "Set DEMO_ADMIN_PASSWORD in .env.local and seed the demo account.");
   await page.goto("/login");
-  await page.getByLabel("University email").fill("admin@ttdev.demo");
+  await page.getByLabel("Administrator email").fill("admin@ttdev.demo");
   await page.getByLabel("Password").fill(password!);
-  await page.getByRole("button", { name: "Continue to Common Room" }).click();
+  await page.getByRole("button", { name: "Continue to admin workspace" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 
   await page.goto("/admin/bookings");

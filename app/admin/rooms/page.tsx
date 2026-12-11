@@ -15,7 +15,7 @@ export default async function AdminRoomsPage() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-forest">Admin workspace</p>
           <h1 className="mt-2 font-heading text-4xl tracking-[-0.035em] sm:text-5xl">Manage meeting rooms</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Keep the campus directory current. Maintenance rooms stay visible to Students but cannot be booked.</p>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Keep the campus directory current. Maintenance rooms stay visible to visitors but cannot be booked.</p>
         </div>
         <div className="flex items-center gap-2 rounded-full bg-cream px-4 py-2 text-xs text-ink/75">
           <DoorOpen size={15} className="text-forest" /> {active.length} active spaces

@@ -1,18 +1,15 @@
 import { test, expect, type Route } from "@playwright/test";
 import { fromZonedTime } from "date-fns-tz";
 
-const password = process.env.DEMO_STUDENT_PASSWORD;
+const supabaseReady = process.env.NEXT_PUBLIC_SUPABASE_URL &&
+  (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
-test("Student books a room and cancels it inside the allowed window", async ({ page }) => {
-  test.skip(!password, "Set DEMO_STUDENT_PASSWORD in .env.local and seed the demo account.");
-  await page.goto("/login");
-  await page.getByLabel("University email").fill("student@ttdev.demo");
-  await page.getByLabel("Password").fill(password!);
-  await page.getByRole("button", { name: "Continue to Common Room" }).click();
+test("A guest books and cancels a room without signing in", async ({ page }) => {
+  test.skip(!supabaseReady, "Set the Supabase URL and publishable key in .env.local.");
+  await page.goto("/rooms");
   await expect(page).toHaveURL(/\/rooms$/);
-
   if (await page.getByRole("heading", { name: "Your current booking" }).count()) {
-    test.skip(true, "Cancel or finish the Student’s existing booking before running the browser flow.");
+    test.skip(true, "Cancel or finish the browser’s existing guest booking before running the browser flow.");
   }
 
   await page.getByRole("link", { name: "View room schedule" }).first().click();
@@ -45,6 +42,7 @@ test("Student books a room and cancels it inside the allowed window", async ({ p
   }
   expect(slot, "there should be a future slot at least an hour away").not.toBeNull();
   await slot!.click();
+  await page.getByLabel("Your name").fill("Guest Browser Test");
   await page.getByLabel("Meeting name").fill("Student browser verification");
   await page.getByLabel("Number of people").fill("2");
   await page.getByRole("button", { name: "Review booking" }).click();

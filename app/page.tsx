@@ -3,6 +3,5 @@ import { getCurrentUser } from "@/lib/auth";
 
 export default async function HomePage() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
-  redirect(user.profile.role === "admin" ? "/admin" : "/rooms");
+  redirect(user?.profile.role === "admin" ? "/admin" : "/rooms");
 }

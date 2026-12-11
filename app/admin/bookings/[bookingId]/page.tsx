@@ -41,15 +41,15 @@ export default async function AdminBookingDetailPage({ params }: { params: Promi
             </div>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Student</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Booked by</p>
             <div className="mt-4 rounded-2xl bg-cream p-4">
-              <p className="font-medium">{booking.student?.display_name ?? "Demo Student"}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{booking.student?.email ?? "Student account"}</p>
+              <p className="font-medium">{booking.student?.display_name ?? booking.details?.guest_name ?? "Guest"}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{booking.student?.email ?? "Public booking"}</p>
             </div>
             {booking.status === "cancelled" && (
               <div className="mt-4 rounded-2xl border border-line p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Cancellation record</p>
-                <p className="mt-2 text-sm">Cancelled {booking.details?.cancelled_at ? bangkokDateLabel(booking.details.cancelled_at) + " at " + bangkokTime(booking.details.cancelled_at) : "by an administrator or student"}.</p>
+                <p className="mt-2 text-sm">Cancelled {booking.details?.cancelled_at ? bangkokDateLabel(booking.details.cancelled_at) + " at " + bangkokTime(booking.details.cancelled_at) : "by an administrator or guest"}.</p>
               </div>
             )}
           </div>

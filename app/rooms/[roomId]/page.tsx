@@ -1,13 +1,17 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { ArrowLeft, UsersRound } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { BookingForm, type CalendarSlot } from "@/components/booking-form";
 import { RoomStatus } from "@/components/room-status";
 import { Button } from "@/components/ui/button";
-import { requireRole } from "@/lib/auth";
-import { findRoom, getCurrentBooking, listDayBookings } from "@/lib/queries";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { findRoom, getCurrentBooking, getGuestBooking, listDayBookings } from "@/lib/queries";
+import { createClient } from "@/lib/supabase/server";
 import { bangkokDateKey, bangkokDateLabel, currentTimestamp, makeDaySlots, toBangkokInstant } from "@/lib/time";
+import { uuidSchema } from "@/lib/validation";
 
 type RoomPageProps = {
   params: Promise<{ roomId: string }>;
@@ -21,9 +25,17 @@ function isDateKey(value: string) {
 }
 
 export default async function RoomBookingPage({ params, searchParams }: RoomPageProps) {
-  const user = await requireRole("student");
+  const user = await getCurrentUser();
+  if (user?.profile.role === "admin") redirect("/admin");
+  const supabase = user?.supabase ?? await createClient();
+  const cookieStore = await cookies();
+  const bookingId = uuidSchema.safeParse(cookieStore.get("guest_booking_id")?.value);
+  const token = uuidSchema.safeParse(cookieStore.get("guest_booking_token")?.value);
+  const guestBooking = !user && bookingId.success && token.success
+    ? await getGuestBooking(supabase, bookingId.data, token.data)
+    : null;
   const [{ roomId }, query] = await Promise.all([params, searchParams]);
-  const room = await findRoom(user.supabase, roomId);
+  const room = await findRoom(supabase, roomId);
   if (!room || room.removed_at) notFound();
 
   const today = bangkokDateKey();
@@ -31,8 +43,8 @@ export default async function RoomBookingPage({ params, searchParams }: RoomPage
   const requested = typeof query.date === "string" ? query.date : today;
   const date = isDateKey(requested) && requested >= today && requested <= tomorrow ? requested : today;
   const [current, bookings] = await Promise.all([
-    getCurrentBooking(user.supabase, user.profile.id),
-    listDayBookings(user.supabase, room.id, date),
+    user ? getCurrentBooking(supabase, user.profile.id) : Promise.resolve(null),
+    listDayBookings(supabase, room.id, date),
   ]);
   const now = currentTimestamp();
   const schedule = makeDaySlots(date).map((slot): CalendarSlot => {
@@ -51,7 +63,7 @@ export default async function RoomBookingPage({ params, searchParams }: RoomPage
   });
 
   return (
-    <AppShell profile={user.profile}>
+    <AppShell profile={user?.profile}>
       <div className="mb-6">
         <Button asChild variant="ghost" className="-ml-3 rounded-full text-muted-foreground hover:text-forest">
           <Link href="/rooms"><ArrowLeft className="mr-2" size={15} /> Back to rooms</Link>
@@ -82,9 +94,11 @@ export default async function RoomBookingPage({ params, searchParams }: RoomPage
         minDate={today}
         maxDate={tomorrow}
         slots={schedule}
-        hasActiveBooking={Boolean(current)}
-        activeRoomName={current?.booking.room_name_snapshot ?? null}
+        hasActiveBooking={Boolean(current || guestBooking)}
+        activeRoomName={current?.booking.room_name_snapshot ?? guestBooking?.booking.room_name_snapshot ?? null}
         maintenance={room.status !== "available"}
+        guestBooking={guestBooking}
+        guestCanCancel={guestBooking ? new Date(guestBooking.booking.starts_at).getTime() - currentTimestamp() >= 30 * 60_000 : false}
       />
     </AppShell>
   );

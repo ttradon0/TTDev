@@ -8,6 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 import { ArrowRight, Check, Clock3, LoaderCircle, UsersRound } from "lucide-react";
 import { createBooking } from "@/app/actions";
+import { CancelBookingButton } from "@/components/cancel-booking-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { ALLOWED_DURATIONS, formatDuration, formatRange } from "@/lib/time";
 import { bookingSchema, type BookingInput } from "@/lib/validation";
+import type { GuestBookingView } from "@/lib/queries";
 
 type BookingFormFields = z.input<typeof bookingSchema>;
 
@@ -42,6 +44,8 @@ export function BookingForm({
   hasActiveBooking,
   activeRoomName,
   maintenance,
+  guestBooking,
+  guestCanCancel,
 }: {
   roomId: string;
   roomName: string;
@@ -54,11 +58,13 @@ export function BookingForm({
   hasActiveBooking: boolean;
   activeRoomName: string | null;
   maintenance: boolean;
+  guestBooking: GuestBookingView | null;
+  guestCanCancel: boolean;
 }) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [review, setReview] = useState<BookingInput | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(Boolean(guestBooking));
   const [message, setMessage] = useState("");
   const [confirmationMessage, setConfirmationMessage] = useState("");
   const [pending, startTransition] = useTransition();
@@ -72,6 +78,7 @@ export function BookingForm({
     resolver: zodResolver(bookingSchema),
     defaultValues: {
       room_id: roomId,
+      guest_name: "",
       meeting_name: "",
       date,
       start_time: "",
@@ -235,6 +242,17 @@ export function BookingForm({
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-forest">Booking confirmed</p>
             <h2 className="mt-2 font-heading text-3xl">You’re all set.</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">Your room is reserved. It now appears as booked on the schedule.</p>
+            {guestBooking && (
+              <div className="mt-5 rounded-2xl border border-line bg-card p-4">
+                <p className="text-sm font-medium">{guestBooking.details.guest_name} · {guestBooking.details.meeting_name}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{formatRange(guestBooking.booking.starts_at, guestBooking.booking.ends_at)}</p>
+                <CancelBookingButton
+                  bookingId={guestBooking.booking.id}
+                  canCancel={guestCanCancel}
+                  onCancelled={() => setSubmitted(false)}
+                />
+              </div>
+            )}
             <Button asChild className="mt-6 rounded-full bg-forest text-paper hover:bg-forest/90"><Link href="/rooms">View your booking <ArrowRight className="ml-2" size={15} /></Link></Button>
           </div>
         ) : (
@@ -247,6 +265,11 @@ export function BookingForm({
               <input type="hidden" {...register("room_id")} />
               <input type="hidden" {...register("date")} />
               <input type="hidden" {...register("start_time")} />
+              <div>
+                <label htmlFor="guest-name" className="mb-2 block text-sm font-medium">Your name</label>
+                <Input id="guest-name" maxLength={100} autoComplete="name" placeholder="Name of the person booking" className="h-11 rounded-xl border-line bg-card" aria-invalid={Boolean(errors.guest_name)} {...register("guest_name")} />
+                {errors.guest_name && <p className="mt-1.5 text-xs text-destructive">{errors.guest_name.message}</p>}
+              </div>
               <div>
                 <label htmlFor="meeting-name" className="mb-2 block text-sm font-medium">Meeting name</label>
                 <Input id="meeting-name" maxLength={120} placeholder="e.g. Design project check-in" className="h-11 rounded-xl border-line bg-card" aria-invalid={Boolean(errors.meeting_name)} {...register("meeting_name")} />
@@ -317,6 +340,7 @@ export function BookingForm({
           </DialogHeader>
           <div className="mx-6 grid grid-cols-2 gap-4 rounded-2xl border border-line bg-card p-4 sm:mx-7">
             <Summary label="Room" value={roomName} />
+            <Summary label="Booked by" value={review?.guest_name ?? ""} />
             <Summary label="Meeting" value={review?.meeting_name ?? ""} />
             <Summary label="Date" value={dateLabel} />
             <Summary label="Time" value={review && startIndex >= 0 ? formatRange(slots[startIndex].startsAt, new Date(new Date(slots[startIndex].startsAt).getTime() + review.duration_minutes * 60_000).toISOString()) : "Choose a time"} />

@@ -138,7 +138,7 @@ export function RoomEditor({ room }: { room?: Room }) {
         <DialogContent className="max-w-md rounded-2xl border-line bg-paper">
           <DialogHeader>
             <DialogTitle className="font-heading text-2xl">Remove {room?.name}?</DialogTitle>
-            <DialogDescription>This room will disappear from Student booking. Existing booking history will stay available to admins.</DialogDescription>
+            <DialogDescription>This room will disappear from public booking. Existing booking history will stay available to admins.</DialogDescription>
           </DialogHeader>
           {removeMessage && <p role="alert" className="mx-6 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm leading-5 text-destructive">{removeMessage}</p>}
           <DialogFooter>

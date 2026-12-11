@@ -1,13 +1,17 @@
 import "server-only";
 
-import type { CurrentUser } from "@/lib/auth";
 import type { Tables } from "@/lib/supabase/database.types";
+import { createClient } from "@/lib/supabase/server";
 import { dayBounds } from "@/lib/time";
 
-type Supabase = CurrentUser["supabase"];
+type Supabase = Awaited<ReturnType<typeof createClient>>;
 export type Room = Tables<"rooms">;
 export type Booking = Tables<"bookings">;
 export type BookingDetails = Tables<"booking_details">;
+export type GuestBookingView = {
+  booking: Pick<Booking, "id" | "room_name_snapshot" | "starts_at" | "ends_at">;
+  details: Pick<BookingDetails, "meeting_name" | "attendee_count"> & { guest_name: string };
+};
 export type BookingView = Booking & {
   details: BookingDetails | null;
   student: Pick<Tables<"profiles">, "display_name" | "email"> | null;
@@ -63,6 +67,29 @@ export async function listDayBookings(supabase: Supabase, roomId: string, date: 
   return (data ?? []) as Booking[];
 }
 
+export async function getGuestBooking(supabase: Supabase, bookingId: string, token: string): Promise<GuestBookingView | null> {
+  const { data, error } = await supabase.rpc("get_guest_booking", {
+    p_booking_id: bookingId,
+    p_guest_token: token,
+  });
+  if (error) throw new Error("Your booking details could not be loaded.");
+  const booking = data?.[0];
+  if (!booking) return null;
+  return {
+    booking: {
+      id: booking.booking_id,
+      room_name_snapshot: booking.room_name_snapshot,
+      starts_at: booking.starts_at,
+      ends_at: booking.ends_at,
+    },
+    details: {
+      meeting_name: booking.meeting_name,
+      attendee_count: booking.attendee_count,
+      guest_name: booking.guest_name,
+    },
+  };
+}
+
 export async function listAdminBookings(supabase: Supabase): Promise<BookingView[]> {
   const pageSize = 1000;
   const bookings: Booking[] = [];
@@ -91,15 +118,18 @@ export async function listAdminBookings(supabase: Supabase): Promise<BookingView
 
   const bookingIds = bookings.map((booking) => booking.id);
   const detailPages = await Promise.all(chunks(bookingIds, 500).map(async (ids) => {
-    const { data, error } = await supabase.from("booking_details").select("*").in("booking_id", ids);
+    const { data, error } = await supabase
+      .from("booking_details")
+      .select("booking_id,user_id,meeting_name,attendee_count,cancelled_by,cancelled_at,guest_name")
+      .in("booking_id", ids);
     if (error) throw new Error("Booking details could not be loaded.");
     return (data ?? []) as BookingDetails[];
   }));
   const detailRows = detailPages.flat();
-  const userIds = [...new Set(detailRows.map((detail) => detail.user_id))];
+  const userIds = [...new Set(detailRows.map((detail) => detail.user_id).filter((id): id is string => id !== null))];
   const profilePages = await Promise.all(chunks(userIds, 500).map(async (ids) => {
     const { data, error } = await supabase.from("profiles").select("id,display_name,email").in("id", ids);
-    if (error) throw new Error("Student profiles could not be loaded.");
+    if (error) throw new Error("Booking profiles could not be loaded.");
     return data ?? [];
   }));
   const profileRows = profilePages.flat();
@@ -108,7 +138,7 @@ export async function listAdminBookings(supabase: Supabase): Promise<BookingView
 
   return bookings.map((booking) => {
     const details = detailByBooking.get(booking.id) ?? null;
-    const student = details ? profileById.get(details.user_id) ?? null : null;
+    const student = details?.user_id ? profileById.get(details.user_id) ?? null : null;
     return { ...booking, details, student };
   });
 }

@@ -25,6 +25,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
     const searchText = [
       booking.room_name_snapshot,
       booking.details?.meeting_name,
+      booking.details?.guest_name,
       booking.student?.display_name,
       booking.student?.email,
     ].filter(Boolean).join(" ").toLowerCase();
@@ -47,7 +48,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
           Search bookings
           <span className="relative mt-1 block">
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input name="q" defaultValue={q} placeholder="Room, meeting or student" className="h-10 rounded-xl border-line bg-paper pl-9" />
+            <Input name="q" defaultValue={q} placeholder="Room, meeting or guest" className="h-10 rounded-xl border-line bg-paper pl-9" />
           </span>
         </label>
         <label className="text-xs font-medium text-muted-foreground">
@@ -70,7 +71,7 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
 
       <div className="overflow-hidden rounded-3xl border border-line bg-card">
         <div className="hidden grid-cols-[1.1fr_1fr_1.2fr_1fr_auto] gap-4 border-b border-line bg-cream/75 px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground lg:grid">
-          <span>Room & meeting</span><span>Student</span><span>Date</span><span>Time</span><span>Status</span>
+          <span>Room & meeting</span><span>Booked by</span><span>Date</span><span>Time</span><span>Status</span>
         </div>
         {filtered.length ? (
           <div className="divide-y divide-line">
@@ -81,8 +82,8 @@ export default async function AdminBookingsPage({ searchParams }: { searchParams
                   <p className="mt-0.5 truncate text-xs text-muted-foreground">{booking.details?.meeting_name ?? "Meeting"}</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm">{booking.student?.display_name ?? "Demo Student"}</p>
-                  <p className="truncate text-xs text-muted-foreground">{booking.student?.email ?? "Student account"}</p>
+                  <p className="truncate text-sm">{booking.student?.display_name ?? booking.details?.guest_name ?? "Guest"}</p>
+                  <p className="truncate text-xs text-muted-foreground">{booking.student?.email ?? "Public booking"}</p>
                 </div>
                 <p className="text-sm">{bangkokDateLabel(booking.starts_at)}</p>
                 <p className="font-mono text-xs text-muted-foreground">{formatRange(booking.starts_at, booking.ends_at)}</p>

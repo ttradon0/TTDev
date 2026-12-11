@@ -29,7 +29,7 @@ export function LoginForm() {
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
       <div>
-        <label className="mb-2 block text-sm font-medium" htmlFor="email">University email</label>
+        <label className="mb-2 block text-sm font-medium" htmlFor="email">Administrator email</label>
         <div className="relative">
           <KeyRound className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" size={17} aria-hidden="true" />
           <Input id="email" type="email" autoComplete="username" placeholder="you@university.edu" className="h-12 rounded-xl border-line bg-paper pl-11" aria-invalid={Boolean(errors.email)} {...register("email")} />
@@ -46,10 +46,10 @@ export function LoginForm() {
       </div>
       {message && <p role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">{message}</p>}
       <Button type="submit" disabled={pending} className="h-12 w-full rounded-full bg-forest text-paper hover:bg-forest/90">
-        {pending ? "Opening your workspace…" : "Continue to Common Room"}
+        {pending ? "Opening admin workspace…" : "Continue to admin workspace"}
         {!pending && <ArrowRight className="ml-2" size={16} aria-hidden="true" />}
       </Button>
-      <p className="text-center text-xs leading-5 text-muted-foreground">Demo access only. Ask your university admin for an account.</p>
+      <p className="text-center text-xs leading-5 text-muted-foreground">Public visitors do not need an account to book a room.</p>
     </form>
   );
 }
