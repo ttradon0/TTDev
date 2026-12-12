@@ -2,23 +2,28 @@ import Link from "next/link";
 import { BookOpen, CalendarDays, DoorOpen, LogOut, ShieldCheck } from "lucide-react";
 import type { Profile } from "@/lib/auth";
 import { signOut } from "@/app/actions";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { translate, type Locale } from "@/lib/i18n";
 
 export function AppShell({
   profile,
   children,
   admin = false,
+  locale = "en",
 }: {
   profile?: Profile;
   children: React.ReactNode;
   admin?: boolean;
+  locale?: Locale;
 }) {
+  const t = (text: string) => translate(locale, text);
   const links = admin
     ? [
-        { href: "/admin", label: "Overview", icon: CalendarDays },
-        { href: "/admin/rooms", label: "Rooms", icon: DoorOpen },
-        { href: "/admin/bookings", label: "Bookings", icon: BookOpen },
+        { href: "/admin", label: t("Overview"), icon: CalendarDays },
+        { href: "/admin/rooms", label: t("Rooms"), icon: DoorOpen },
+        { href: "/admin/bookings", label: t("Bookings"), icon: BookOpen },
       ]
-    : [{ href: "/rooms", label: "Rooms", icon: DoorOpen }];
+    : [{ href: "/rooms", label: t("Rooms"), icon: DoorOpen }];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -35,7 +40,7 @@ export function AppShell({
               </span>
             </span>
           </Link>
-          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label={t("Main navigation")} className="hidden items-center gap-1 lg:flex">
             {links.map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm text-ink/75 transition hover:bg-cream hover:text-forest">
                 <Icon size={15} aria-hidden="true" />
@@ -44,6 +49,7 @@ export function AppShell({
             ))}
           </nav>
           <div className="flex items-center gap-3">
+            <LanguageSwitcher locale={locale} />
             {profile ? (
               <>
                 <div className="hidden text-right lg:block">
@@ -52,18 +58,18 @@ export function AppShell({
                 </div>
                 <form action={signOut}>
                   <button className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3 py-2 text-xs transition hover:border-forest hover:text-forest sm:gap-2 sm:px-4 sm:text-sm">
-                    Sign out <LogOut size={14} aria-hidden="true" />
+                    {t("Sign out")} <LogOut size={14} aria-hidden="true" />
                   </button>
                 </form>
               </>
             ) : (
               <Link href="/login" className="whitespace-nowrap rounded-full border border-line px-3 py-2 text-xs transition hover:border-forest hover:text-forest sm:px-4 sm:text-sm">
-                Admin sign in
+                {t("Admin sign in")}
               </Link>
             )}
           </div>
         </div>
-        <nav aria-label="Main navigation" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 pb-3 lg:hidden">
+        <nav aria-label={t("Main navigation")} className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 pb-3 lg:hidden">
           {links.map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-cream px-4 py-2 text-sm text-forest">
               <Icon size={15} aria-hidden="true" />
@@ -74,8 +80,8 @@ export function AppShell({
       </header>
       <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 sm:py-12">{children}</main>
       <footer className="mx-auto flex max-w-7xl justify-between px-5 pb-8 text-xs text-muted-foreground sm:px-8">
-        <span>Chulalongkorn University · Bangkok</span>
-        <span>Bangkok time · 06:00–18:00</span>
+        <span>{t("Chulalongkorn University · Bangkok")}</span>
+        <span>{t("Bangkok time · 06:00–18:00")}</span>
       </footer>
     </div>
   );

@@ -12,6 +12,19 @@ import { createClient } from "@/lib/supabase/server";
 
 type ActionResult = { ok: true; bookingId?: string } | { ok: false; message: string };
 
+export async function setLanguage(formData: FormData) {
+  const locale = formData.get("locale");
+  if (locale !== "th" && locale !== "en") throw new Error("Unsupported language.");
+  const cookieStore = await cookies();
+  cookieStore.set("site_language", locale, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+}
+
 export async function signIn(input: unknown): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Check your login details." };

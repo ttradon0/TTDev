@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { getLocale } from "@/lib/locale-server";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,9 +12,10 @@ export const metadata: Metadata = {
   description: "Find and book meeting rooms at Chulalongkorn University.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
   return (
-    <html lang="en" className={GeistSans.variable + " " + GeistMono.variable + " h-full antialiased"}>
+    <html lang={locale} className={GeistSans.variable + " " + GeistMono.variable + " h-full antialiased"}>
       <body className="min-h-full">{children}</body>
     </html>
   );

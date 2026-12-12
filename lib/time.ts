@@ -1,4 +1,5 @@
 import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
+import type { Locale } from "@/lib/i18n";
 
 export const TIME_ZONE = "Asia/Bangkok";
 export const OPEN_MINUTE = 6 * 60;
@@ -23,8 +24,16 @@ export function bangkokTime(value: Date | string) {
   return formatInTimeZone(value, TIME_ZONE, "HH:mm");
 }
 
-export function bangkokDateLabel(value: Date | string) {
-  return formatInTimeZone(value, TIME_ZONE, "EEEE, d MMMM yyyy");
+export function bangkokDateLabel(value: Date | string, locale: Locale = "en") {
+  if (locale === "en") return formatInTimeZone(value, TIME_ZONE, "EEEE, d MMMM yyyy");
+  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en-US", {
+    calendar: "buddhist",
+    day: "numeric",
+    month: "long",
+    timeZone: TIME_ZONE,
+    weekday: "long",
+    year: "numeric",
+  }).format(new Date(value));
 }
 
 export function toBangkokInstant(date: string, time: string) {
@@ -54,7 +63,13 @@ export function formatRange(startsAt: string, endsAt: string) {
   return bangkokTime(startsAt) + " – " + bangkokTime(endsAt);
 }
 
-export function formatDuration(minutes: number) {
+export function formatDuration(minutes: number, locale: Locale = "en") {
+  if (locale === "th") {
+    if (minutes === 60) return "1 ชั่วโมง";
+    if (minutes === 90) return "1 ชั่วโมง 30 นาที";
+    if (minutes === 120) return "2 ชั่วโมง";
+    return "30 นาที";
+  }
   if (minutes === 60) return "1 hour";
   if (minutes === 90) return "1.5 hours";
   if (minutes === 120) return "2 hours";

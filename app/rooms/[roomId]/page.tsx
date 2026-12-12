@@ -12,6 +12,8 @@ import { findRoom, getCurrentBooking, getGuestBooking, listDayBookings } from "@
 import { createClient } from "@/lib/supabase/server";
 import { bangkokDateKey, bangkokDateLabel, currentTimestamp, makeDaySlots, toBangkokInstant } from "@/lib/time";
 import { uuidSchema } from "@/lib/validation";
+import { translate } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale-server";
 
 type RoomPageProps = {
   params: Promise<{ roomId: string }>;
@@ -25,6 +27,8 @@ function isDateKey(value: string) {
 }
 
 export default async function RoomBookingPage({ params, searchParams }: RoomPageProps) {
+  const locale = await getLocale();
+  const t = (text: string) => translate(locale, text);
   const user = await getCurrentUser();
   if (user?.profile.role === "admin") redirect("/admin");
   const supabase = user?.supabase ?? await createClient();
@@ -63,25 +67,25 @@ export default async function RoomBookingPage({ params, searchParams }: RoomPage
   });
 
   return (
-    <AppShell profile={user?.profile}>
+    <AppShell profile={user?.profile} locale={locale}>
       <div className="mb-6">
         <Button asChild variant="ghost" className="-ml-3 rounded-full text-muted-foreground hover:text-forest">
-          <Link href="/rooms"><ArrowLeft className="mr-2" size={15} /> Back to rooms</Link>
+          <Link href="/rooms"><ArrowLeft className="mr-2" size={15} /> {t("Back to rooms")}</Link>
         </Button>
       </div>
       <section className="mb-8 flex flex-col justify-between gap-5 rounded-3xl border border-line bg-card p-6 sm:flex-row sm:items-center sm:p-8">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">Room schedule</p>
-            <RoomStatus status={room.status} />
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">{t("Room schedule")}</p>
+            <RoomStatus status={room.status} locale={locale} />
           </div>
           <h1 className="mt-2 font-heading text-4xl tracking-[-0.035em] sm:text-5xl">{room.name}</h1>
-          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><UsersRound size={15} /> Seats up to {room.capacity} people</p>
+          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><UsersRound size={15} /> {locale === "th" ? `รองรับสูงสุด ${room.capacity} คน` : `Seats up to ${room.capacity} people`}</p>
         </div>
         <div className="rounded-2xl bg-cream px-5 py-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Booking window</p>
-          <p className="mt-1 font-heading text-xl">Next 24 hours</p>
-          <p className="mt-1 text-xs text-muted-foreground">30-minute slots · Bangkok time</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{t("Booking window")}</p>
+          <p className="mt-1 font-heading text-xl">{t("Next 24 hours")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("30-minute slots · Bangkok time")}</p>
         </div>
       </section>
       <BookingForm
@@ -90,7 +94,7 @@ export default async function RoomBookingPage({ params, searchParams }: RoomPage
         roomName={room.name}
         capacity={room.capacity}
         date={date}
-        dateLabel={bangkokDateLabel(toBangkokInstant(date, "12:00"))}
+        dateLabel={bangkokDateLabel(toBangkokInstant(date, "12:00"), locale)}
         minDate={today}
         maxDate={tomorrow}
         slots={schedule}
@@ -99,6 +103,7 @@ export default async function RoomBookingPage({ params, searchParams }: RoomPage
         maintenance={room.status !== "available"}
         guestBooking={guestBooking}
         guestCanCancel={guestBooking ? new Date(guestBooking.booking.starts_at).getTime() - currentTimestamp() >= 30 * 60_000 : false}
+        locale={locale}
       />
     </AppShell>
   );
